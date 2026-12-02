@@ -1,7 +1,6 @@
-// إعدادات الاتصال بـ Supabase — القيمتان عامّتان وآمن نشرهما.
-// انسخهما من: Supabase ← Project Settings ← API
+// إعدادات الاتصال بـ Supabase — القيمتان عامّتان وآمن نشرهما (الحماية في سياسات RLS).
 window.APP_CONFIG = {
-  SUPABASE_URL: "",       // مثال: https://abcdxyz.supabase.co
-  SUPABASE_ANON_KEY: "",  // المفتاح الذي اسمه anon public (وليس service_role)
-  EMAIL_DOMAIN: "isteqamah-team.com" // يجب أن يطابق الدومين داخل ملف schema.sql
+  SUPABASE_URL: "https://kzkoluhilmhkoyzuojhs.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_33-14wkq2QD5RUJtgnxOtA_jFdFvyNj", // المفتاح العام (Publishable)
+  EMAIL_DOMAIN: "isteqamah-team.com" // يجب أن يطابق الدومين داخل supabase/schema.sql
 };
