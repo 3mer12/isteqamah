@@ -159,16 +159,17 @@ whoBtn.addEventListener('click',async function(){
 
 /* ---------- helpers ---------- */
 function checkedOn(taskId,week,date){var c=st.checks[taskId+'__'+week];return c&&c.days&&c.days[date]||null}
-function personTasks(p){return st.tasks.filter(function(t){return t.owner===p})}
-function groupTasks(list){
+function personTasks(p){return p==='all'?st.tasks.slice():st.tasks.filter(function(t){return t.owner===p})}
+function groupTasks(list,all){
   var m={},arr=[];
   list.forEach(function(t){
-    var z=t.zone||'custom';
-    if(!m[z]){m[z]={id:z,title:t.zoneTitle||'مهام إضافية',floor:t.floor||'',cleaner:t.cleaner||'',items:[],min:t.order};arr.push(m[z])}
-    m[z].items.push(t);if(t.order<m[z].min)m[z].min=t.order;
+    var z=t.zone||'custom',k=(t.owner||'')+'|'+z;
+    if(!m[k]){m[k]={id:z,owner:t.owner,title:t.zoneTitle||'مهام إضافية',floor:t.floor||'',cleaner:t.cleaner||'',items:[],min:t.order};arr.push(m[k])}
+    m[k].items.push(t);if(t.order<m[k].min)m[k].min=t.order;
   });
   arr.forEach(function(g){g.items.sort(function(a,b){return a.order-b.order})});
-  arr.sort(function(a,b){return a.min-b.min});
+  var rk={faris:1,mustafa:2,zaid:3};
+  arr.sort(function(a,b){return all?((rk[a.cleaner]||9)-(rk[b.cleaner]||9))||(a.min-b.min):a.min-b.min});
   return arr;
 }
 function progressToday(p){
@@ -378,10 +379,11 @@ function toggleCheck(task,week,date){
 }
 function pageTasks(){
   var root=el('div');
-  var p=st.viewPerson||st.who;
+  var p=st.viewPerson||'all';
   root.appendChild(el('h1',{text:'المهام اليومية'}));
   root.appendChild(el('p',{class:'lead',text:'اضغط على المربع ليُعلَّم «تم» ويُسجَّل الوقت والتاريخ تلقائيًا. اضغط مرة أخرى للتراجع.'}));
   var tabs=el('div',{class:'tabs'});
+  tabs.appendChild(el('button',{class:p==='all'?'on':'',onclick:function(){st.viewPerson='all';st.edit=false;render()}},'الكل'));
   PKEYS.forEach(function(k){
     tabs.appendChild(el('button',{class:k===p?'on':'',onclick:function(){st.viewPerson=k;st.edit=false;render()}},PEOPLE[k],
       st.who===k?el('span',{class:'pill',text:'مهامي'}):(FOLLOWS[st.who]===k?el('span',{class:'pill',text:'أتابعه'}):null)));
@@ -395,8 +397,8 @@ function pageTasks(){
     el('button',{class:'btn',text:'الأسبوع التالي',onclick:function(){setWeek(iso(addDays(ws,7)))}})));
   if(st.viewWeek!==curWeek)root.appendChild(el('div',{style:'margin:-4px 0 10px'},el('button',{class:'btn ghost',text:'العودة إلى هذا الأسبوع',onclick:function(){setWeek(curWeek)}})));
   var pr=progressToday(p);
-  root.appendChild(el('div',{class:'small',style:'margin-bottom:8px',text:'مهام '+PEOPLE[p]+' — تم اليوم: '+ar(pr.done)+' من '+ar(pr.total)}));
-  var groups=groupTasks(personTasks(p));
+  root.appendChild(el('div',{class:'small',style:'margin-bottom:8px',text:(p==='all'?'كل المهام':'مهام '+PEOPLE[p])+' — تم اليوم: '+ar(pr.done)+' من '+ar(pr.total)}));
+  var groups=groupTasks(personTasks(p),p==='all');
   if(!groups.length){
     root.appendChild(el('div',{class:'empty card',text:st.loaded.tasks?'لا توجد مهام لهذا الشخص.':'جاري تحميل المهام…'}));
   }else{
@@ -409,7 +411,7 @@ function pageTasks(){
     groups.forEach(function(g){
       var c=CLEANERS[g.cleaner];
       tbody.appendChild(el('tr',{class:'zh '+(c?c.color:'')},el('td',{colspan:'8'},
-        el('div',{class:'zhin'},c?el('span',{class:'chip '+c.color,text:c.name+' · '+g.floor}):(g.floor?el('span',{class:'chip neutral',text:g.floor}):null),' ',g.title))));
+        el('div',{class:'zhin'},c?el('span',{class:'chip '+c.color,text:c.name+' · '+g.floor}):(g.floor?el('span',{class:'chip neutral',text:g.floor}):null),' ',g.title,p==='all'&&PEOPLE[g.owner]?el('span',{class:'small',text:' — '+PEOPLE[g.owner]}):null))));
       g.items.forEach(function(t){
         var isC=st.confirm==='t'+t.id;
         var tr=el('tr');
@@ -438,12 +440,12 @@ function pageTasks(){
   var sel=el('select');
   sel.appendChild(el('option',{value:'custom',text:'مهام إضافية (بدون مكان)'}));
   opts.forEach(function(g){sel.appendChild(el('option',{value:g.id,text:(g.title.length>40?g.title.slice(0,38)+'…':g.title)}))});
-  root.appendChild(el('div',{class:'card addtask'},el('b',{text:'إضافة مهمة لـ'+PEOPLE[p]}),tIn,
+  root.appendChild(el('div',{class:'card addtask'},el('b',{text:'إضافة مهمة لـ'+PEOPLE[p==='all'?st.who:p]}),tIn,
     el('div',{class:'row'},el('div',{class:'grow'},sel),
       el('button',{class:'btn pri',text:'إضافة المهمة',onclick:function(){
         var v=tIn.value.trim();if(!v){tIn.focus();return}
         var z=sel.value,base=groups.filter(function(g){return g.id===z})[0];
-        var row={id:'c_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),owner:p,zone:z,
+        var row={id:'c_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),owner:(p==='all'?st.who:p),zone:z,
           zone_title:base?base.title:'مهام إضافية',floor:base?base.floor:'',cleaner:base?base.cleaner:'',text:v,ord:Date.now(),custom:true};
         tIn.value='';
         write('tasks',function(){return st.sb.from('tasks').insert(row)});
@@ -514,7 +516,7 @@ function applySession(s){
   var k=s&&s.user?keyOfEmail(s.user.email):null;
   if(k===st.who){return}
   st.who=k;
-  if(k){st.viewPerson=k;st.login.msg='';setTimeout(startData,0)}else{stopData()}
+  if(k){st.viewPerson=null;st.login.msg='';setTimeout(startData,0)}else{stopData()}
   render();
 }
 async function boot(){
