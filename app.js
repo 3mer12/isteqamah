@@ -411,7 +411,7 @@ function pageTasks(){
     groups.forEach(function(g){
       var c=CLEANERS[g.cleaner];
       tbody.appendChild(el('tr',{class:'zh '+(c?c.color:'')},el('td',{colspan:'8'},
-        el('div',{class:'zhin'},c?el('span',{class:'chip '+c.color,text:c.name+' · '+g.floor}):(g.floor?el('span',{class:'chip neutral',text:g.floor}):null),' ',g.title,p==='all'&&PEOPLE[g.owner]?el('span',{class:'small',text:' — '+PEOPLE[g.owner]}):null))));
+        el('div',{class:'zhin'},c?el('span',{class:'chip '+c.color,text:c.name+' · '+g.floor}):(g.floor?el('span',{class:'chip neutral',text:g.floor}):null),' ',g.title))));
       g.items.forEach(function(t){
         var isC=st.confirm==='t'+t.id;
         var tr=el('tr');
